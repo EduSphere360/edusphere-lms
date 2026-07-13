@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login – EduSphere</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+    <style>
+        :root {
+            --primary: #1565C0;
+            --bg-light: #F5F9FF;
+            --white: #FFFFFF;
+            --shadow-md: 0 8px 30px rgba(21, 101, 192, 0.12);
+            --radius: 20px;
+            --gradient-blue: linear-gradient(135deg, #1565C0 0%, #42A5F5 100%);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-light);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .login-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 48px 40px;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: var(--shadow-md);
+        }
+        .login-card .brand {
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+        .login-card .brand i { color: #42A5F5; }
+        .login-card .subtitle {
+            text-align: center;
+            color: #546E7A;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+        }
+        .login-card .form-label { font-weight: 600; font-size: 0.85rem; color: #263238; }
+        .login-card .form-control {
+            border-radius: 12px;
+            padding: 12px 16px;
+            border: 1.5px solid #E3E8EE;
+            font-size: 0.95rem;
+        }
+        .login-card .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.10);
+        }
+        .login-card .btn-login {
+            background: var(--gradient-blue);
+            color: #fff;
+            border: none;
+            padding: 14px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1rem;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(21, 101, 192, 0.3);
+        }
+        .login-card .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(21, 101, 192, 0.4); }
+        .login-card .btn-login:disabled { opacity: 0.7; transform: none; }
+        .login-card .forgot-link { font-size: 0.85rem; color: var(--primary); text-decoration: none; }
+        .login-card .forgot-link:hover { text-decoration: underline; }
+        .login-card .register-link { text-align: center; font-size: 0.9rem; color: #546E7A; }
+        .login-card .register-link a { color: var(--primary); font-weight: 600; text-decoration: none; }
+        .login-card .register-link a:hover { text-decoration: underline; }
+        .back-home {
+            display: inline-block;
+            margin-top: 16px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .back-home:hover { text-decoration: underline; }
+        .alert { border-radius: 12px; font-size: 0.9rem; }
+        @media (max-width: 576px) {
+            .login-card { padding: 32px 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="brand">
+            <i class="fas fa-graduation-cap"></i> EduSphere
+        </div>
+        <div class="subtitle">Welcome back! Login to continue</div>
+
+        <div id="messageAlert" class="alert d-none" role="alert"></div>
+
+        <form id="loginForm">
+            <div class="mb-3">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" class="form-control" id="email" placeholder="teacher@edusphere.edu.pk" required />
+            </div>
+
+            <div class="mb-3">
+                <div class="d-flex justify-content-between">
+                    <label for="password" class="form-label">Password</label>
+                    <a href="#" class="forgot-link">Forgot password?</a>
+                </div>
+                <input type="password" class="form-control" id="password" placeholder="Enter your password" required />
+            </div>
+
+            <button type="submit" class="btn-login" id="loginBtn">
+                <i class="fas fa-sign-in-alt me-2"></i> Login
+            </button>
+        </form>
+
+        <div class="register-link mt-4">
+            Don't have an account? <a href="register.html">Register here</a>
+        </div>
+
+        <a href="index.html" class="back-home">
+            <i class="fas fa-arrow-left me-1"></i> Back to Home
+        </a>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ============================================
+        // 🔥 FIREBASE CONFIG
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBJdr4hiXE20urBaYfHCMfR8SyavnzLs8o",
+            authDomain: "edusphere-lms-2f59a.firebaseapp.com",
+            projectId: "edusphere-lms-2f59a",
+            storageBucket: "edusphere-lms-2f59a.firebasestorage.app",
+            messagingSenderId: "1000030732477",
+            appId: "1:1000030732477:web:37bb9582f5ce8cade8b7d4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // ============================================
+        // 👤 CHECK IF ALREADY LOGGED IN
+        // ============================================
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                // Try to get role from localStorage first
+                let role = localStorage.getItem('userRole');
+                
+                // If not in localStorage, try to get from Firestore
+                if (!role) {
+                    try {
+                        const userDoc = await db.collection('users').doc(user.uid).get();
+                        if (userDoc.exists) {
+                            role = userDoc.data().role || 'student';
+                            localStorage.setItem('userRole', role);
+                            localStorage.setItem('userName', userDoc.data().name || user.displayName);
+                            localStorage.setItem('userEmail', user.email);
+                        }
+                    } catch (error) {
+                        console.error('Error fetching user role:', error);
+                    }
+                }
+                
+                // Default to student if still no role
+                if (!role) {
+                    role = 'student';
+                }
+
+                // Redirect based on role
+                if (role === 'teacher') {
+                    window.location.href = 'dashboard-teacher.html';
+                } else if (role === 'admin') {
+                    window.location.href = 'dashboard-admin.html';
+                } else {
+                    window.location.href = 'dashboard-student.html';
+                }
+            }
+        });
+
+        // ============================================
+        // 📝 LOGIN FORM HANDLER
+        // ============================================
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const messageAlert = document.getElementById('messageAlert');
+            const loginBtn = document.getElementById('loginBtn');
+
+            messageAlert.classList.add('d-none');
+
+            if (!email || !password) {
+                messageAlert.textContent = 'Please enter both email and password.';
+                messageAlert.className = 'alert alert-warning';
+                messageAlert.classList.remove('d-none');
+                return;
+            }
+
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Logging in...';
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                // FIRST: Try to get role from Firestore
+                let role = null;
+                try {
+                    const userDoc = await db.collection('users').doc(user.uid).get();
+                    if (userDoc.exists) {
+                        role = userDoc.data().role;
+                        const name = userDoc.data().name || userDoc.data().firstName + ' ' + userDoc.data().lastName || user.displayName;
+                        localStorage.setItem('userName', name);
+                        localStorage.setItem('userEmail', user.email);
+                    }
+                } catch (error) {
+                    console.error('Error getting user role from Firestore:', error);
+                }
+
+                // SECOND: If not in Firestore, check email
+                if (!role) {
+                    if (email.includes('teacher')) {
+                        role = 'teacher';
+                    } else if (email.includes('admin')) {
+                        role = 'admin';
+                    } else {
+                        role = 'student';
+                    }
+                }
+
+                // Save role to localStorage
+                localStorage.setItem('userRole', role);
+                localStorage.setItem('userEmail', user.email);
+                if (!localStorage.getItem('userName')) {
+                    localStorage.setItem('userName', user.displayName || email.split('@')[0]);
+                }
+
+                messageAlert.textContent = '✅ Login successful! Redirecting...';
+                messageAlert.className = 'alert alert-success';
+                messageAlert.classList.remove('d-none');
+
+                // Redirect based on role
+                setTimeout(() => {
+                    if (role === 'teacher') {
+                        window.location.href = 'dashboard-teacher.html';
+                    } else if (role === 'admin') {
+                        window.location.href = 'dashboard-admin.html';
+                    } else {
+                        window.location.href = 'dashboard-student.html';
+                    }
+                }, 1500);
+
+            } catch (error) {
+                console.error('Login error:', error);
+                let errorMessage = 'Login failed. Please try again.';
+                if (error.code === 'auth/user-not-found') {
+                    errorMessage = '❌ No account found. Please register first.';
+                } else if (error.code === 'auth/wrong-password') {
+                    errorMessage = '❌ Incorrect password.';
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMessage = '❌ Invalid email address.';
+                } else if (error.code === 'auth/too-many-requests') {
+                    errorMessage = '⏳ Too many attempts. Please wait a few minutes.';
+                }
+                messageAlert.textContent = errorMessage;
+                messageAlert.className = 'alert alert-danger';
+                messageAlert.classList.remove('d-none');
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i> Login';
+            }
+        });
+    </script>
+</body>
+</html>

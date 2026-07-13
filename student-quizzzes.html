@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quizzes – Student | EduSphere</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    
+    <style>
+        :root {
+            --primary: #1565C0;
+            --bg-light: #F5F9FF;
+            --white: #FFFFFF;
+            --shadow-md: 0 8px 30px rgba(21, 101, 192, 0.12);
+            --radius: 20px;
+            --gradient-blue: linear-gradient(135deg, #1565C0 0%, #42A5F5 100%);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-light);
+            min-height: 100vh;
+        }
+        .sidebar {
+            background: var(--white);
+            height: 100vh;
+            position: fixed;
+            width: 250px;
+            padding: 24px 16px;
+            box-shadow: 2px 0 12px rgba(0,0,0,0.04);
+            overflow-y: auto;
+        }
+        .sidebar .brand {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 32px;
+        }
+        .sidebar .brand i { color: #42A5F5; }
+        .sidebar .nav-link {
+            color: #546E7A;
+            padding: 12px 16px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background: rgba(21, 101, 192, 0.08);
+            color: var(--primary);
+        }
+        .sidebar .nav-link i { width: 24px; margin-right: 12px; text-align: center; }
+        .sidebar .nav-link span { flex: 1; }
+        .main-content {
+            margin-left: 250px;
+            padding: 32px;
+        }
+        .welcome-banner {
+            background: var(--gradient-blue);
+            border-radius: var(--radius);
+            padding: 32px 40px;
+            color: #fff;
+            margin-bottom: 32px;
+        }
+        .welcome-banner h1 { font-weight: 800; font-size: 1.8rem; }
+        .welcome-banner p { opacity: 0.85; margin-bottom: 0; }
+        .card-custom {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow-md);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .card-custom:hover { transform: translateY(-4px); }
+        .btn-primary-custom {
+            background: var(--gradient-blue);
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary-custom:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(21, 101, 192, 0.3); color: #fff; }
+        .btn-success-custom {
+            background: #4CAF50;
+            color: #fff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-success-custom:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(76, 175, 80, 0.3); color: #fff; }
+        .logout-btn {
+            position: absolute;
+            bottom: 24px;
+            left: 16px;
+            right: 16px;
+            background: #f5f5f5;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            color: #d32f2f;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .logout-btn:hover { background: #ffebee; }
+        .quiz-item {
+            border-bottom: 1px solid #f0f0f0;
+            padding: 16px 0;
+        }
+        .quiz-item:last-child { border-bottom: none; }
+        .badge-custom {
+            background: rgba(21, 101, 192, 0.10);
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-weight: 500;
+        }
+        .badge-active {
+            background: #4CAF50;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-weight: 500;
+        }
+        .badge-expired {
+            background: #f44336;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-weight: 500;
+        }
+        .badge-completed {
+            background: #2196F3;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-weight: 500;
+        }
+        .option-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            transition: all 0.3s ease;
+            margin-bottom: 8px;
+        }
+        .option-btn:hover { border-color: var(--primary); background: rgba(21, 101, 192, 0.05); }
+        .option-btn.selected { border-color: var(--primary); background: rgba(21, 101, 192, 0.10); }
+        .option-btn.correct { border-color: #4CAF50; background: rgba(76, 175, 80, 0.10); }
+        .option-btn.wrong { border-color: #f44336; background: rgba(244, 67, 54, 0.10); }
+        @media (max-width: 768px) {
+            .sidebar { width: 60px; padding: 16px 8px; }
+            .sidebar .brand span, .sidebar .nav-link span { display: none; }
+            .sidebar .nav-link i { margin-right: 0; font-size: 1.2rem; width: auto; }
+            .main-content { margin-left: 60px; padding: 16px; }
+            .welcome-banner { padding: 20px; }
+            .logout-btn span { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>EduSphere</span>
+        </div>
+        <nav class="nav flex-column">
+            <a href="dashboard-student.html" class="nav-link"><i class="fas fa-home"></i><span> Dashboard</span></a>
+            <a href="student-courses.html" class="nav-link"><i class="fas fa-book"></i><span> My Courses</span></a>
+            <a href="student-assignments.html" class="nav-link"><i class="fas fa-tasks"></i><span> Assignments</span></a>
+            <a href="student-quizzes.html" class="nav-link active"><i class="fas fa-question-circle"></i><span> Quizzes</span></a>
+            <a href="#" class="nav-link"><i class="fas fa-calendar"></i><span> Timetable</span></a>
+            <a href="#" class="nav-link"><i class="fas fa-clipboard-check"></i><span> Attendance</span></a>
+            <a href="#" class="nav-link"><i class="fas fa-chart-line"></i><span> Grades</span></a>
+            <a href="#" class="nav-link"><i class="fas fa-comments"></i><span> Messages</span></a>
+            <a href="#" class="nav-link"><i class="fas fa-user"></i><span> Profile</span></a>
+        </nav>
+        <button class="logout-btn" id="logoutBtn">
+            <i class="fas fa-sign-out-alt"></i><span> Logout</span>
+        </button>
+    </div>
+
+    <div class="main-content">
+        <div class="welcome-banner">
+            <h1><i class="fas fa-question-circle me-2"></i> My Quizzes</h1>
+            <p>Attempt quizzes and check your results.</p>
+        </div>
+
+        <div id="quizList">
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-spinner fa-spin me-2"></i> Loading quizzes...
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBJdr4hiXE20urBaYfHCMfR8SyavnzLs8o",
+            authDomain: "edusphere-lms-2f59a.firebaseapp.com",
+            projectId: "edusphere-lms-2f59a",
+            storageBucket: "edusphere-lms-2f59a.firebasestorage.app",
+            messagingSenderId: "1000030732477",
+            appId: "1:1000030732477:web:37bb9582f5ce8cade8b7d4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        db.enablePersistence().catch(err => console.warn('Persistence error:', err));
+
+        let allCourses = [];
+        let enrolledIds = [];
+        let quizResults = {};
+
+        auth.onAuthStateChanged(user => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            loadStudentData();
+        });
+
+        // ============================================
+        // 📚 LOAD STUDENT DATA
+        // ============================================
+        async function loadStudentData() {
+            try {
+                const userId = auth.currentUser.uid;
+                
+                // Get enrolled courses
+                const enrollSnap = await db.collection('enrollments')
+                    .where('studentId', '==', userId)
+                    .get();
+                
+                enrolledIds = [];
+                enrollSnap.forEach(doc => {
+                    enrolledIds.push(doc.data().courseId);
+                });
+
+                // Get quiz results
+                const resultSnap = await db.collection('quizResults')
+                    .where('studentId', '==', userId)
+                    .get();
+                resultSnap.forEach(doc => {
+                    const data = doc.data();
+                    quizResults[data.quizId] = data;
+                });
+
+                // Get all courses
+                const courseSnap = await db.collection('courses').get();
+                allCourses = [];
+                courseSnap.forEach(doc => {
+                    allCourses.push({ id: doc.id, ...doc.data() });
+                });
+
+                loadQuizzes();
+
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        // ============================================
+        // 📚 LOAD QUIZZES
+        // ============================================
+        async function loadQuizzes() {
+            const list = document.getElementById('quizList');
+            try {
+                const snapshot = await db.collection('quizzes')
+                    .orderBy('createdAt', 'desc')
+                    .get();
+
+                if (snapshot.empty) {
+                    list.innerHTML = `
+                        <div class="card-custom text-center py-4">
+                            <i class="fas fa-question-circle fa-3x mb-3 d-block text-muted"></i>
+                            <h5>No quizzes available</h5>
+                            <p class="text-muted">Check back later for new quizzes.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                let hasQuizzes = false;
+
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const id = doc.id;
+                    
+                    // Check if student is enrolled in this course
+                    if (!enrolledIds.includes(data.courseId)) return;
+                    hasQuizzes = true;
+
+                    // Get course name
+                    const course = allCourses.find(c => c.id === data.courseId);
+                    const courseName = course ? course.name : 'Unknown Course';
+
+                    // Check if already attempted
+                    const result = quizResults[id];
+                    let statusBadge = 'badge-active';
+                    let statusText = 'Available';
+                    let actionButton = `<button class="btn btn-sm btn-success-custom" onclick="startQuiz('${id}')">
+                        <i class="fas fa-play me-1"></i> Attempt
+                    </button>`;
+
+                    if (result) {
+                        statusBadge = 'badge-completed';
+                        statusText = `Completed (${result.score}/${result.total})`;
+                        actionButton = `<button class="btn btn-sm btn-outline-custom" onclick="viewResult('${id}')">
+                            <i class="fas fa-eye me-1"></i> View Result
+                        </button>`;
+                    }
+
+                    // Check if expired
+                    const dueDate = data.dueDate ? new Date(data.dueDate) : null;
+                    const now = new Date();
+                    if (dueDate && dueDate < now && !result) {
+                        statusBadge = 'badge-expired';
+                        statusText = 'Expired';
+                        actionButton = `<button class="btn btn-sm btn-secondary" disabled>Expired</button>`;
+                    }
+
+                    const questionCount = data.questions ? data.questions.length : 0;
+
+                    html += `
+                        <div class="quiz-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${data.title || 'Untitled'}</strong>
+                                <span class="badge-custom ms-2">${questionCount} questions</span>
+                                <div class="text-muted small mt-1">
+                                    <i class="fas fa-book me-1"></i> ${courseName}
+                                    <span class="ms-3"><i class="fas fa-calendar me-1"></i> Due: ${data.dueDate || 'No date'}</span>
+                                    <span class="ms-3"><i class="fas fa-clock me-1"></i> ${data.timeLimit || 30} min</span>
+                                    <span class="ms-3"><span class="${statusBadge}">${statusText}</span></span>
+                                </div>
+                                ${data.description ? `<div class="text-muted small mt-1">${data.description}</div>` : ''}
+                            </div>
+                            <div>
+                                ${actionButton}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                if (!hasQuizzes) {
+                    list.innerHTML = `
+                        <div class="card-custom text-center py-4">
+                            <i class="fas fa-question-circle fa-3x mb-3 d-block text-muted"></i>
+                            <h5>No quizzes for your courses</h5>
+                            <p class="text-muted">Check back later for new quizzes.</p>
+                        </div>
+                    `;
+                } else {
+                    list.innerHTML = html;
+                }
+
+            } catch (error) {
+                console.error('Error loading quizzes:', error);
+                list.innerHTML = `
+                    <div class="text-center text-danger py-4">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        Error loading quizzes: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // ============================================
+        // 🎯 START QUIZ
+        // ============================================
+        function startQuiz(id) {
+            alert(`🎯 Starting Quiz!\n\nFeature coming soon! You'll be able to:\n- Answer MCQ questions one by one\n- See your progress\n- Get instant results\n\nQuiz ID: ${id}`);
+        }
+
+        // ============================================
+        // 👁️ VIEW RESULT
+        // ============================================
+        function viewResult(id) {
+            const result = quizResults[id];
+            if (result) {
+                alert(`📊 Quiz Results\n\nScore: ${result.score}/${result.total}\nPercentage: ${Math.round((result.score/result.total)*100)}%\n\nQuiz ID: ${id}`);
+            } else {
+                alert('No result found for this quiz.');
+            }
+        }
+
+        // ============================================
+        // 🚪 LOGOUT
+        // ============================================
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await auth.signOut();
+            localStorage.clear();
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Database Setup – EduSphere</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    
+    <style>
+        :root { --primary: #1565C0; --bg-light: #F5F9FF; --white: #FFFFFF; --radius: 20px; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-light); padding: 40px 20px; }
+        .setup-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 40px;
+            box-shadow: 0 8px 30px rgba(21, 101, 192, 0.12);
+        }
+        h1 { color: var(--primary); font-weight: 800; }
+        .status-item {
+            padding: 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .status-item .icon { font-size: 1.4rem; }
+        .status-item .icon.success { color: #4CAF50; }
+        .status-item .icon.pending { color: #FF9800; }
+        .status-item .icon.error { color: #f44336; }
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #1565C0 0%, #42A5F5 100%);
+            color: #fff;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary-custom:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(21, 101, 192, 0.3); color: #fff; }
+        .btn-primary-custom:disabled { opacity: 0.7; }
+    </style>
+</head>
+<body>
+    <div class="setup-container">
+        <h1><i class="fas fa-database text-primary-custom me-2"></i> Database Setup</h1>
+        <p class="text-muted">This tool will create the initial database structure for EduSphere.</p>
+
+        <div id="statusList">
+            <div class="status-item" id="status1">
+                <span><i class="fas fa-user"></i> Users Collection</span>
+                <span class="icon pending"><i class="fas fa-clock"></i></span>
+            </div>
+            <div class="status-item" id="status2">
+                <span><i class="fas fa-book"></i> Courses Collection</span>
+                <span class="icon pending"><i class="fas fa-clock"></i></span>
+            </div>
+            <div class="status-item" id="status3">
+                <span><i class="fas fa-users"></i> Departments Collection</span>
+                <span class="icon pending"><i class="fas fa-clock"></i></span>
+            </div>
+            <div class="status-item" id="status4">
+                <span><i class="fas fa-tasks"></i> Assignments Collection</span>
+                <span class="icon pending"><i class="fas fa-clock"></i></span>
+            </div>
+            <div class="status-item" id="status5">
+                <span><i class="fas fa-check-circle"></i> Attendance Collection</span>
+                <span class="icon pending"><i class="fas fa-clock"></i></span>
+            </div>
+            <div class="status-item" id="status6">
+                <span><i class="fas fa-graduation-cap"></i> Grades Collection</span>
+                <span class="icon pending"><i class="fas fa-clock"></i></span>
+            </div>
+            <div class="status-item" id="status7">
+                <span><i class="fas fa-comments"></i> Messages Collection</span>
+                <span class="icon pending"><i class="fas fa-clock"></i></span>
+            </div>
+        </div>
+
+        <button class="btn-primary-custom w-100 mt-3" id="setupBtn">
+            <i class="fas fa-rocket me-2"></i> Setup Database
+        </button>
+
+        <div id="resultMessage" class="mt-3 d-none"></div>
+
+        <a href="index.html" class="btn btn-outline-secondary w-100 mt-3">
+            <i class="fas fa-arrow-left me-2"></i> Back to Home
+        </a>
+    </div>
+
+    <script>
+        // ============================================
+        // 🔥 FIREBASE CONFIG
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBJdr4hiXE20urBaYfHCMfR8SyavnzLs8o",
+            authDomain: "edusphere-lms-2f59a.firebaseapp.com",
+            projectId: "edusphere-lms-2f59a",
+            storageBucket: "edusphere-lms-2f59a.firebasestorage.app",
+            messagingSenderId: "1000030732477",
+            appId: "1:1000030732477:web:37bb9582f5ce8cade8b7d4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const statusItems = {
+            status1: { icon: 'fas fa-user', name: 'Users' },
+            status2: { icon: 'fas fa-book', name: 'Courses' },
+            status3: { icon: 'fas fa-users', name: 'Departments' },
+            status4: { icon: 'fas fa-tasks', name: 'Assignments' },
+            status5: { icon: 'fas fa-check-circle', name: 'Attendance' },
+            status6: { icon: 'fas fa-graduation-cap', name: 'Grades' },
+            status7: { icon: 'fas fa-comments', name: 'Messages' }
+        };
+
+        function updateStatus(id, status, message = '') {
+            const item = document.getElementById(id);
+            const icon = item.querySelector('.icon');
+            icon.className = `icon ${status}`;
+            
+            if (status === 'success') {
+                icon.innerHTML = '<i class="fas fa-check-circle"></i>';
+                if (message) icon.innerHTML += ` ${message}`;
+            } else if (status === 'error') {
+                icon.innerHTML = '<i class="fas fa-times-circle"></i>';
+                if (message) icon.innerHTML += ` ${message}`;
+            } else {
+                icon.innerHTML = '<i class="fas fa-clock"></i>';
+            }
+        }
+
+        document.getElementById('setupBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('setupBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Setting up...';
+
+            const resultMsg = document.getElementById('resultMessage');
+
+            try {
+                // Check if user is logged in
+                const user = firebase.auth().currentUser;
+                if (!user) {
+                    resultMsg.className = 'alert alert-danger mt-3';
+                    resultMsg.textContent = '❌ Please login first before setting up database.';
+                    resultMsg.classList.remove('d-none');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-rocket me-2"></i> Setup Database';
+                    return;
+                }
+
+                // Create sample data
+                const sampleData = {
+                    departments: [
+                        { name: 'Computer Science', code: 'CS', description: 'Department of Computer Science' },
+                        { name: 'Mathematics', code: 'MATH', description: 'Department of Mathematics' },
+                        { name: 'Physics', code: 'PHY', description: 'Department of Physics' }
+                    ],
+                    courses: [
+                        { name: 'Data Structures', code: 'CS201', department: 'Computer Science', credits: 3 },
+                        { name: 'Calculus', code: 'MATH101', department: 'Mathematics', credits: 4 },
+                        { name: 'Mechanics', code: 'PHY101', department: 'Physics', credits: 3 }
+                    ]
+                };
+
+                // Create collections
+                for (const [key, statusId] of Object.entries(statusItems)) {
+                    try {
+                        // Create a test document in each collection
+                        const collectionName = key.replace('status', '').toLowerCase();
+                        await db.collection(collectionName).add({
+                            test: true,
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            createdBy: user.uid
+                        });
+                        updateStatus(key, 'success', '✓');
+                    } catch (error) {
+                        console.error(`Error creating ${key}:`, error);
+                        updateStatus(key, 'error', '✗');
+                    }
+                }
+
+                // Create sample departments
+                for (const dept of sampleData.departments) {
+                    await db.collection('departments').add({
+                        ...dept,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        createdBy: user.uid
+                    });
+                }
+
+                // Create sample courses
+                for (const course of sampleData.courses) {
+                    await db.collection('courses').add({
+                        ...course,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        createdBy: user.uid
+                    });
+                }
+
+                resultMsg.className = 'alert alert-success mt-3';
+                resultMsg.innerHTML = `
+                    ✅ <strong>Database setup complete!</strong><br />
+                    Created collections: Users, Courses, Departments, Assignments, Attendance, Grades, Messages<br />
+                    Added sample departments and courses.
+                `;
+                resultMsg.classList.remove('d-none');
+
+            } catch (error) {
+                console.error('Setup error:', error);
+                resultMsg.className = 'alert alert-danger mt-3';
+                resultMsg.textContent = `❌ Error: ${error.message}`;
+                resultMsg.classList.remove('d-none');
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-rocket me-2"></i> Setup Database';
+        });
+
+        // Check login status
+        firebase.auth().onAuthStateChanged(user => {
+            if (!user) {
+                document.getElementById('resultMessage').className = 'alert alert-warning mt-3';
+                document.getElementById('resultMessage').textContent = '⚠️ Please login first to setup database.';
+                document.getElementById('resultMessage').classList.remove('d-none');
+            }
+        });
+    </script>
+</body>
+</html>

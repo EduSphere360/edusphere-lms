@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Assignments – Teacher | EduSphere</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    
+    <style>
+        :root {
+            --primary: #1565C0;
+            --bg-light: #F5F9FF;
+            --white: #FFFFFF;
+            --shadow-md: 0 8px 30px rgba(21, 101, 192, 0.12);
+            --radius: 20px;
+            --gradient-blue: linear-gradient(135deg, #1565C0 0%, #42A5F5 100%);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-light);
+            min-height: 100vh;
+        }
+        .sidebar {
+            background: var(--white);
+            height: 100vh;
+            position: fixed;
+            width: 250px;
+            padding: 24px 16px;
+            box-shadow: 2px 0 12px rgba(0,0,0,0.04);
+            overflow-y: auto;
+        }
+        .sidebar .brand {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 32px;
+        }
+        .sidebar .brand i { color: #42A5F5; }
+        .sidebar .nav-link {
+            color: #546E7A;
+            padding: 12px 16px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background: rgba(21, 101, 192, 0.08);
+            color: var(--primary);
+        }
+        .sidebar .nav-link i { width: 24px; margin-right: 12px; }
+        .main-content {
+            margin-left: 250px;
+            padding: 32px;
+        }
+        .welcome-banner {
+            background: var(--gradient-blue);
+            border-radius: var(--radius);
+            padding: 32px 40px;
+            color: #fff;
+            margin-bottom: 32px;
+        }
+        .welcome-banner h1 { font-weight: 800; font-size: 1.8rem; }
+        .welcome-banner p { opacity: 0.85; margin-bottom: 0; }
+        .card-custom {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow-md);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .card-custom:hover { transform: translateY(-4px); }
+        .btn-primary-custom {
+            background: var(--gradient-blue);
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary-custom:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(21, 101, 192, 0.3); color: #fff; }
+        .btn-success-custom {
+            background: #4CAF50;
+            color: #fff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-success-custom:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(76, 175, 80, 0.3); color: #fff; }
+        .btn-outline-custom {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-outline-custom:hover { background: var(--primary); color: #fff; }
+        .logout-btn {
+            position: absolute;
+            bottom: 24px;
+            left: 16px;
+            right: 16px;
+            background: #f5f5f5;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            color: #d32f2f;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .logout-btn:hover { background: #ffebee; }
+        .form-control, .form-select {
+            border-radius: 12px;
+            padding: 12px 16px;
+            border: 1.5px solid #E3E8EE;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.10);
+        }
+        .assignment-item {
+            border-bottom: 1px solid #f0f0f0;
+            padding: 16px 0;
+        }
+        .assignment-item:last-child { border-bottom: none; }
+        .badge-custom {
+            background: rgba(21, 101, 192, 0.10);
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-weight: 500;
+        }
+        .badge-pending {
+            background: #FF9800;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-weight: 500;
+        }
+        .badge-submitted {
+            background: #4CAF50;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-weight: 500;
+        }
+        @media (max-width: 768px) {
+            .sidebar { width: 60px; padding: 16px 8px; }
+            .sidebar .brand span, .sidebar .nav-link span { display: none; }
+            .sidebar .nav-link i { margin-right: 0; font-size: 1.2rem; }
+            .main-content { margin-left: 60px; padding: 16px; }
+            .welcome-banner { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>EduSphere</span>
+        </div>
+        <nav class="nav flex-column">
+            <a href="dashboard-teacher.html" class="nav-link"><i class="fas fa-home"></i><span> Dashboard</span></a>
+            <a href="teacher-courses.html" class="nav-link"><i class="fas fa-book"></i><span> My Courses</span></a>
+            <a href="teacher-assignments.html" class="nav-link active"><i class="fas fa-tasks"></i><span> Assignments</span></a>
+            <a href="#" class="nav-link"><i class="fas fa-clipboard-list"></i><span> Attendance</span></a>
+            <a href="#" class="nav-link"><i class="fas fa-comments"></i><span> Messages</span></a>
+            <a href="#" class="nav-link"><i class="fas fa-user"></i><span> Profile</span></a>
+        </nav>
+        <button class="logout-btn" id="logoutBtn">
+            <i class="fas fa-sign-out-alt me-2"></i> Logout
+        </button>
+    </div>
+
+    <div class="main-content">
+        <div class="welcome-banner">
+            <h1><i class="fas fa-tasks me-2"></i> Assignments</h1>
+            <p>Create and manage assignments for your courses.</p>
+        </div>
+
+        <!-- Create Assignment -->
+        <div class="card-custom mb-4">
+            <h5><i class="fas fa-plus-circle text-primary-custom me-2"></i> Create New Assignment</h5>
+            <form id="createAssignmentForm" class="mt-3">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Assignment Title</label>
+                        <input type="text" class="form-control" id="assignmentTitle" placeholder="e.g., Chapter 1 Homework" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Course</label>
+                        <select class="form-select" id="assignmentCourse" required>
+                            <option value="">Select Course</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="assignmentDue" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Max Marks</label>
+                        <input type="number" class="form-control" id="assignmentMarks" placeholder="100" required min="1" />
+                    </div>
+                </div>
+                <div class="row g-3 mt-2">
+                    <div class="col-12">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="assignmentDesc" rows="2" placeholder="Describe the assignment requirements..."></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary-custom mt-3">
+                    <i class="fas fa-plus me-2"></i> Create Assignment
+                </button>
+            </form>
+            <div id="assignmentMessage" class="mt-2 d-none"></div>
+        </div>
+
+        <!-- Assignment List -->
+        <div class="card-custom">
+            <h5><i class="fas fa-list text-primary-custom me-2"></i> All Assignments</h5>
+            <div id="assignmentList" class="mt-3">
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-spinner fa-spin me-2"></i> Loading assignments...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBJdr4hiXE20urBaYfHCMfR8SyavnzLs8o",
+            authDomain: "edusphere-lms-2f59a.firebaseapp.com",
+            projectId: "edusphere-lms-2f59a",
+            storageBucket: "edusphere-lms-2f59a.firebasestorage.app",
+            messagingSenderId: "1000030732477",
+            appId: "1:1000030732477:web:37bb9582f5ce8cade8b7d4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        db.enablePersistence().catch(err => console.warn('Persistence error:', err));
+
+        let teacherCourses = [];
+
+        auth.onAuthStateChanged(user => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            loadTeacherCourses();
+            loadAssignments();
+        });
+
+        // ============================================
+        // 📚 LOAD TEACHER COURSES
+        // ============================================
+        async function loadTeacherCourses() {
+            try {
+                const snapshot = await db.collection('courses').orderBy('name').get();
+                const select = document.getElementById('assignmentCourse');
+                select.innerHTML = '<option value="">Select Course</option>';
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${doc.id}">${data.name} (${data.code})</option>`;
+                    teacherCourses.push({ id: doc.id, ...data });
+                });
+            } catch (error) {
+                console.error('Error loading courses:', error);
+            }
+        }
+
+        // ============================================
+        // 📝 LOAD ASSIGNMENTS
+        // ============================================
+        async function loadAssignments() {
+            const list = document.getElementById('assignmentList');
+            try {
+                const snapshot = await db.collection('assignments')
+                    .orderBy('createdAt', 'desc')
+                    .get();
+
+                if (snapshot.empty) {
+                    list.innerHTML = `
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-file-alt fa-2x mb-2 d-block"></i>
+                            No assignments created yet.
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const id = doc.id;
+                    
+                    // Get course name
+                    const course = teacherCourses.find(c => c.id === data.courseId);
+                    const courseName = course ? course.name : 'Unknown Course';
+                    
+                    // Determine status
+                    const dueDate = data.dueDate ? new Date(data.dueDate) : null;
+                    const now = new Date();
+                    let status = '';
+                    let statusBadge = '';
+                    if (dueDate && dueDate < now) {
+                        status = 'Overdue';
+                        statusBadge = 'badge-pending';
+                    } else {
+                        status = 'Active';
+                        statusBadge = 'badge-submitted';
+                    }
+
+                    html += `
+                        <div class="assignment-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${data.title || 'Untitled'}</strong>
+                                <span class="badge-custom ms-2">${courseName}</span>
+                                <div class="text-muted small mt-1">
+                                    <i class="fas fa-calendar me-1"></i> Due: ${data.dueDate || 'No date'}
+                                    <span class="ms-3"><i class="fas fa-star me-1"></i> ${data.maxMarks || 0} marks</span>
+                                    <span class="ms-3"><span class="${statusBadge}">${status}</span></span>
+                                </div>
+                                ${data.description ? `<div class="text-muted small mt-1">${data.description}</div>` : ''}
+                            </div>
+                            <div>
+                                <button class="btn btn-sm btn-outline-custom me-2" onclick="viewSubmissions('${id}')">
+                                    <i class="fas fa-users me-1"></i> Submissions
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteAssignment('${id}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                list.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error loading assignments:', error);
+                list.innerHTML = `
+                    <div class="text-center text-danger py-4">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        Error loading assignments: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // ============================================
+        // ➕ CREATE ASSIGNMENT
+        // ============================================
+        document.getElementById('createAssignmentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const title = document.getElementById('assignmentTitle').value.trim();
+            const courseId = document.getElementById('assignmentCourse').value;
+            const dueDate = document.getElementById('assignmentDue').value;
+            const maxMarks = parseInt(document.getElementById('assignmentMarks').value);
+            const description = document.getElementById('assignmentDesc').value.trim();
+            const message = document.getElementById('assignmentMessage');
+
+            if (!title || !courseId || !dueDate || !maxMarks) {
+                message.className = 'alert alert-warning';
+                message.textContent = '❌ Please fill in all required fields.';
+                message.classList.remove('d-none');
+                return;
+            }
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Creating...';
+
+            try {
+                await db.collection('assignments').add({
+                    title,
+                    courseId,
+                    dueDate,
+                    maxMarks,
+                    description,
+                    createdBy: auth.currentUser.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                message.className = 'alert alert-success';
+                message.textContent = '✅ Assignment created successfully!';
+                message.classList.remove('d-none');
+
+                document.getElementById('createAssignmentForm').reset();
+                loadAssignments();
+
+            } catch (error) {
+                console.error('Error creating assignment:', error);
+                message.className = 'alert alert-danger';
+                message.textContent = `❌ Error: ${error.message}`;
+                message.classList.remove('d-none');
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-plus me-2"></i> Create Assignment';
+        });
+
+        // ============================================
+        // 👁️ VIEW SUBMISSIONS (placeholder)
+        // ============================================
+        function viewSubmissions(id) {
+            alert(`📝 Submissions for assignment: ${id}\n\nFeature coming soon! You'll be able to:\n- View student submissions\n- Grade submissions\n- Provide feedback`);
+        }
+
+        // ============================================
+        // 🗑️ DELETE ASSIGNMENT
+        // ============================================
+        async function deleteAssignment(id) {
+            if (!confirm('Are you sure you want to delete this assignment?')) return;
+            
+            try {
+                await db.collection('assignments').doc(id).delete();
+                loadAssignments();
+                alert('✅ Assignment deleted successfully!');
+            } catch (error) {
+                console.error('Error deleting assignment:', error);
+                alert('❌ Error: ' + error.message);
+            }
+        }
+
+        // ============================================
+        // 🚪 LOGOUT
+        // ============================================
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await auth.signOut();
+            localStorage.clear();
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>
